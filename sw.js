@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any app file changes.
-const VERSION = "rideledger-v8";
+const VERSION = "rideledger-v9";
 const FILES = ["./", "./index.html", "./style.css", "./app.js", "./import.js", "./logbook.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png"];
 

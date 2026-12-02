@@ -1,7 +1,7 @@
 /* RideLedger: rideshare profit and loss across multiple apps. All data stays on the device (localStorage). */
 "use strict";
 (function () {
-  const APP_VERSION = "1.6.0";
+  const APP_VERSION = "1.6.1";
   const KEY = "rideledger.v1";
   const MAX_APPS = 8;
   const CATEGORIES = ["Fuel", "EV charging", "Car wash / cleaning", "Maintenance / repairs", "Tyres",
@@ -66,7 +66,7 @@
   const b64dec = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), c => c.charCodeAt(0)));
   function ghMsg(t, bad) { const el = document.getElementById("ghStatus"); if (!el) return; el.textContent = t; el.classList.toggle("neg", !!bad); }
   function ghErr(r) {
-    return r.status === 401 ? "GitHub did not accept the token. It may have expired." :
+    return r.status === 401 ? "GitHub did not accept this token. It may be incomplete (copy the whole token, it is about 93 characters and starts with github_pat_), deleted, or past its expiry date. Make a new token and paste it again." :
       r.status === 403 ? "The token is not allowed to write here. Give it Contents: Read and write for this repository." :
       r.status === 404 ? "Repository not found. Check the name, and that the token was made for this repository." : "GitHub error " + r.status + ".";
   }
@@ -762,7 +762,15 @@
     save(); renderAll();
   });
   $("#ghRepo").onchange = e => { GH.repo = e.target.value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""); GH.sha = null; ghStore(); renderSettings(); };
-  $("#ghToken").onchange = e => { const v = e.target.value.trim(); if (v) { GH.token = v; GH.sha = null; ghStore(); } e.target.value = ""; renderSettings(); };
+  $("#ghToken").onchange = e => {
+    // Pasting on a phone can bring spaces, line breaks or invisible characters along with the token.
+    const v = e.target.value.replace(/[\s\u200B-\u200D\uFEFF"'`]/g, "");
+    e.target.value = "";
+    if (!v) return;
+    GH.token = v; GH.sha = null; ghStore(); renderSettings();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) ghMsg("This does not look like a GitHub token. A fine-grained token starts with github_pat_. Copy the token itself, not its name.", true);
+    else ghMsg("Token saved on this phone (" + v.length + " characters). Tap Load from GitHub or Save to GitHub.");
+  };
   $("#ghAuto").onchange = e => { GH.auto = e.target.checked; ghStore(); if (GH.auto) ghQueue(); };
   $("#ghSave").onclick = () => { clearTimeout(ghTimer); ghMsg("Saving…"); ghSave(false); };
   $("#ghLoad").onclick = () => ghLoad();
