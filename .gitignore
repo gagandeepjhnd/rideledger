@@ -1,0 +1,7 @@
+# Never commit personal data exports or backups to this public-ready repository
+rideledger*.json
+RideLedger*.json
+*.pdf
+*.PDF
+*.xlsx
+*.csv

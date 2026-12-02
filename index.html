@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RideLedger</title>
+<meta name="description" content="Track rideshare earnings and expenses across apps and see your real profit.">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>RideLedger</h1>
+  <select id="period" aria-label="Period">
+    <option value="week">This week</option>
+    <option value="lastweek">Last week</option>
+    <option value="month" selected>This month</option>
+    <option value="lastmonth">Last month</option>
+    <option value="taxyear">Tax year (1 Apr)</option>
+    <option value="lasttaxyear">Last tax year</option>
+    <option value="year">This year</option>
+    <option value="all">All time</option>
+    <option value="custom">Custom…</option>
+  </select>
+</header>
+<div id="customRange" class="custom" hidden>
+  <label>From <input type="date" id="from"></label>
+  <label>To <input type="date" id="to"></label>
+</div>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="tab-dash" class="tab active">
+    <div class="hero card">
+      <div class="label">Net profit</div>
+      <div id="netProfit" class="big">0</div>
+      <div id="periodLabel" class="muted small"></div>
+    </div>
+    <div class="card">
+      <h2>How it adds up</h2>
+      <div id="flow" class="flow"></div>
+    </div>
+    <div class="stats">
+      <div class="card stat"><div class="label">Per hour</div><div id="sHour" class="val"></div></div>
+      <div class="card stat"><div class="label" id="sDistLabel">Per km</div><div id="sKm" class="val"></div></div>
+      <div class="card stat"><div class="label">Trips</div><div id="sTrips" class="val"></div></div>
+      <div class="card stat"><div class="label">Set aside for tax</div><div id="sTax" class="val"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Profit over time</h2>
+      <p class="muted small" id="chartSub"></p>
+      <div id="chart" class="chart" role="img"></div>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>Vehicle and kilometres</h2>
+      <div id="veh" class="veh"></div>
+    </div>
+
+    <div class="card">
+      <h2>By app</h2>
+      <p class="muted small">Profit after app fees and your expenses. Shared expenses (fuel, insurance and so on) are split by each app's share of what it paid you.</p>
+      <div id="byApp"></div>
+    </div>
+
+    <div class="card">
+      <h2>Expenses by category</h2>
+      <div class="tablewrap"><table id="byCat" class="tbl"></table></div>
+    </div>
+  </section>
+
+  <!-- ADD -->
+  <section id="tab-add" class="tab">
+    <div class="seg" role="tablist">
+      <button id="modeEarn" class="on" type="button">Earnings</button>
+      <button id="modeExp" type="button">Expense</button>
+      <button id="modeImp" type="button">Import PDF</button>
+    </div>
+
+    <form id="earnForm" class="card form" autocomplete="off">
+      <input type="hidden" name="id">
+      <label>Date <input type="date" name="date" required></label>
+      <label>App <select name="platformId" required></select></label>
+      <div class="row2">
+        <label>Fares / payout <input name="fares" inputmode="decimal" placeholder="0.00"></label>
+        <label>Tips <input name="tips" inputmode="decimal" placeholder="0.00"></label>
+      </div>
+      <div class="row2">
+        <label>Bonuses / quests <input name="bonus" inputmode="decimal" placeholder="0.00"></label>
+        <label>App fees taken <input name="fees" inputmode="decimal" placeholder="0.00"></label>
+      </div>
+      <label>GST credit / other income <input name="other" inputmode="decimal" placeholder="0.00"></label>
+      <p class="muted small">If you enter the payout you received, leave app fees at 0. If you enter gross fares, put the commission (and any GST the app kept) in app fees. GST credit is the 8.5% flat-rate credit the apps pay drivers who are not GST registered.</p>
+      <div class="row3">
+        <label>Hours online <input name="hours" inputmode="decimal" placeholder="0"></label>
+        <label><span class="distUnit">Km</span> driven <input name="km" inputmode="decimal" placeholder="0"></label>
+        <label>Trips <input name="trips" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <label>Note <input name="note" maxlength="200"></label>
+      <div class="actions">
+        <button class="primary" type="submit">Save earnings</button>
+        <button class="ghost cancelEdit" type="button" hidden>Cancel edit</button>
+      </div>
+    </form>
+
+    <form id="expForm" class="card form" autocomplete="off" hidden>
+      <input type="hidden" name="id">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Category <select name="category" required></select></label>
+      <label>Amount <input name="amount" inputmode="decimal" placeholder="0.00" required></label>
+      <label>Belongs to <select name="platformId"></select></label>
+      <label>Note <input name="note" maxlength="200"></label>
+      <div class="actions">
+        <button class="primary" type="submit">Save expense</button>
+        <button class="ghost cancelEdit" type="button" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <div id="impPanel" class="card form" hidden>
+      <h2>Import statements and logbook</h2>
+      <p class="muted small">Choose your Uber tax summary, DiDi monthly summaries or Bolt monthly summaries (PDF). Files are read on this phone and are not uploaded anywhere. Importing the same month again replaces it, so nothing is counted twice. You can also pick your Logmate logbook export (CSV or Excel) or a RideLedger data file (.json).</p>
+      <label class="btnlike">Choose files<input id="impFiles" type="file" accept="application/pdf,.pdf,application/json,.json,.csv,text/csv,.xlsx,.xls" multiple hidden></label>
+      <div id="impStatus" class="muted small imp-status"></div>
+      <div class="tablewrap"><table id="impTable" class="tbl"></table></div>
+      <div id="impLog" class="imp-log"></div>
+      <div class="actions"><button id="impGo" class="primary" type="button" hidden>Import</button></div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-hist" class="tab">
+    <div class="filters">
+      <select id="histType" aria-label="Type">
+        <option value="all">Everything</option>
+        <option value="earn">Earnings</option>
+        <option value="exp">Expenses</option>
+      </select>
+      <select id="histApp" aria-label="App"></select>
+    </div>
+    <p class="muted small">Showing the selected period. Tap a row to edit.</p>
+    <ul id="histList" class="list"></ul>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-set" class="tab">
+    <div class="card form">
+      <h2>Your apps</h2>
+      <ul id="appList" class="applist"></ul>
+      <div class="row-add">
+        <input id="newApp" placeholder="Add an app, e.g. Bolt" maxlength="30">
+        <button id="addApp" type="button" class="primary">Add</button>
+      </div>
+      <p class="muted small">Up to 8 apps. Hidden apps keep their history but leave the add form.</p>
+    </div>
+
+    <div class="card form">
+      <h2>Settings</h2>
+      <label>Currency symbol <input id="setCur" maxlength="4"></label>
+      <label>Distance unit
+        <select id="setUnit"><option value="km">Kilometres</option><option value="mi">Miles</option></select>
+      </label>
+      <label>Set aside for tax (% of profit) <input id="setTax" inputmode="decimal"></label>
+      <label>Theme
+        <select id="setTheme"><option value="auto">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      </label>
+    </div>
+
+    <div class="card form">
+      <h2>Vehicle cost</h2>
+      <label>How to count vehicle costs
+        <select id="setVehMethod">
+          <option value="none">Don't count vehicle costs</option>
+          <option value="ird">IRD kilometre rates</option>
+          <option value="own">My own rate per km</option>
+        </select>
+      </label>
+      <label id="fuelWrap">Vehicle type
+        <select id="setFuel"><option value="petrol">Petrol</option><option value="hybrid">Petrol hybrid</option><option value="electric">Electric</option><option value="diesel">Diesel</option></select>
+      </label>
+      <label id="ownWrap">Your rate per <span class="distUnit">km</span> <input id="setCpk" inputmode="decimal" placeholder="0.00"></label>
+      <label class="check" id="vehExWrap"><input type="checkbox" id="setVehEx"><span>Leave out fuel, insurance, WOF/COF, rego/RUC, repairs, tyres, washes and lease payments I log as expenses. The per-km cost already covers them.</span></label>
+      <div id="yearKmList"></div>
+      <p class="muted small">The cost uses business <span class="distUnit">km</span> from your logbook. Without a logbook, your own rate is applied to on-trip <span class="distUnit">km</span> from earnings.</p>
+      <p class="muted small" id="logInfo"></p>
+      <div class="actions"><button id="delLogs" class="danger" type="button">Delete logbook</button></div>
+    </div>
+
+    <div class="card form">
+      <h2>Online copy (GitHub)</h2>
+      <p class="muted small">Keeps your data in your own private GitHub repository, so it is safe if you lose your phone and you can open it on another one. Each save is kept in the repository's history.</p>
+      <label>Private repository <input id="ghRepo" placeholder="your-name/rideledger-data" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>Access token <input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="ghAuto"><span>Save online automatically after every change</span></label>
+      <div class="actions wrap">
+        <button id="ghSave" class="primary" type="button">Save to GitHub</button>
+        <button id="ghLoad" type="button">Load from GitHub</button>
+        <button id="ghForget" type="button" class="ghost">Forget token</button>
+      </div>
+      <p id="ghStatus" class="muted small" role="status"></p>
+      <p class="muted small">The token is stored only on this phone. Make a fine-grained token that can reach only this one repository, with Contents set to Read and write.</p>
+    </div>
+
+    <div class="card form">
+      <h2>Your data</h2>
+      <p class="muted small">Everything stays on this phone. Back up regularly so you do not lose it if you clear your browser.</p>
+      <div class="actions wrap">
+        <button id="exportCsv" type="button">Export CSV</button>
+        <button id="backup" type="button">Back up (JSON)</button>
+        <label class="btnlike">Restore backup file<input id="restore" type="file" accept="application/json,.json" hidden></label>
+        <button id="copyBackup" type="button">Copy backup</button>
+        <button id="copyCsv" type="button">Copy CSV</button>
+      </div>
+      <details id="pasteWrap" class="paste">
+        <summary>Restore from copied backup</summary>
+        <label>Paste a copied backup here <textarea id="pasteBox" rows="4" spellcheck="false"></textarea></label>
+        <button id="pasteRestore" type="button">Restore this backup</button>
+      </details>
+      <div class="actions"><button id="wipe" type="button" class="danger">Delete all data</button></div>
+    </div>
+    <p class="muted small center">RideLedger · works offline · <span id="ver"></span></p>
+  </section>
+</main>
+
+<div id="ask" class="ask" role="dialog" aria-modal="true" aria-labelledby="askMsg" hidden>
+  <div class="card">
+    <p id="askMsg"></p>
+    <div class="actions"><button id="askNo" type="button">Cancel</button><button id="askOk" type="button" class="danger">Delete</button></div>
+  </div>
+</div>
+<nav class="tabs">
+  <button data-tab="dash" class="on"><span aria-hidden="true">📊</span>Summary</button>
+  <button data-tab="add"><span aria-hidden="true">➕</span>Add</button>
+  <button data-tab="hist"><span aria-hidden="true">📋</span>History</button>
+  <button data-tab="set"><span aria-hidden="true">⚙️</span>Settings</button>
+</nav>
+<script src="import.js"></script>
+<script src="logbook.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
